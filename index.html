@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mashup Lab</title>
+<meta name="description" content="Pick two songs and hear them mixed. Vocals of one, beat of the other, right in your browser.">
+<link rel="icon" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header class="top">
+  <h1>Mashup Lab</h1>
+  <button id="surprise" class="quiet">Surprise me</button>
+</header>
+
+<main>
+  <section class="mixer" aria-label="Mixer">
+    <div class="discs">
+      <button class="disc a" id="slot-a" aria-label="Song 1, empty"><span class="disc-text"></span></button>
+      <button class="disc b" id="slot-b" aria-label="Song 2, empty"><span class="disc-text"></span></button>
+      <button id="play" class="play" disabled aria-label="Play mix">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M7 4.5v15l13-7.5z"/><path class="i-pause" d="M6 4.5h4.5v15H6zM13.5 4.5H18v15h-4.5z"/></svg>
+      </button>
+    </div>
+    <p id="status" class="status" role="status">Pick two songs below, or try one of these.</p>
+    <div class="bar" id="progress" hidden><i></i></div>
+
+    <div id="examples" class="examples" hidden></div>
+    <div id="controls" hidden>
+      <div class="styles" id="styles" role="radiogroup" aria-label="How to mix them"></div>
+      <div class="transition" id="transition-row" hidden>
+        <div class="chips" id="transitions" role="radiogroup" aria-label="Transition"></div>
+      </div>
+      <canvas id="timeline" height="150" tabindex="0" role="slider" aria-label="Position in mix" aria-valuemin="0"></canvas>
+      <div class="actions">
+        <button id="shuffle">Try another take</button>
+        <button id="save">Save mix</button>
+        <button id="export">Download WAV</button>
+      </div>
+
+      <details class="tweak" id="tweak">
+        <summary>Tweak it</summary>
+        <div class="tweak-grid">
+          <fieldset class="deck a"><legend id="legend-a">Song 1</legend><div id="faders-a"></div><div id="timing-a"></div></fieldset>
+          <fieldset class="deck b"><legend id="legend-b">Song 2</legend><div id="faders-b"></div><div id="timing-b"></div></fieldset>
+          <fieldset class="deck mix"><legend>Whole mix</legend>
+            <label class="row"><span>Speed</span><input type="range" id="bpm" min="90" max="150" step="0.5"><output id="bpm-out"></output></label>
+            <label class="row"><span>Length</span><select id="bars"></select></label>
+            <label class="row" id="tlen-row"><span>Transition length</span><select id="tlen"><option value="4">4 bars</option><option value="8">8 bars</option><option value="16">16 bars</option></select></label>
+            <button id="reset" class="quiet">Undo my tweaks</button>
+          </fieldset>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="library" aria-labelledby="lib-h">
+    <div class="lib-head">
+      <h2 id="lib-h">Your songs</h2>
+      <label class="add"><input type="file" id="files" accept="audio/*,.mp3,.wav,.flac,.m4a,.ogg,.aac" multiple><span>Add songs</span></label>
+    </div>
+    <p class="note">Drop music files anywhere on this page. They stay on this device.</p>
+    <ul id="songs" class="songs"></ul>
+    <div id="mixes-wrap" hidden><h2>Saved mixes</h2><ul id="mixes" class="songs"></ul></div>
+  </section>
+</main>
+<div id="drop" class="drop" hidden>Drop to add songs</div>
+</body>
+</html>
