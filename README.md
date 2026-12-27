@@ -15,6 +15,14 @@ The first time you use a song, it is separated into vocals, drums, bass and melo
 
 Songs on streaming services can't be loaded, because their audio is copy-protected. Use files you own, and check you have the rights before sharing a mix.
 
+### Bring a playlist
+
+Drop a `.json` file on the page to show a playlist under your songs. Files you add are matched to it by title and artist. The list is kept in your browser only.
+
+```json
+{ "name": "House", "songs": [{ "title": "Song", "artist": "Artist", "url": "https://…", "get": "Buy, £2", "free": false }] }
+```
+
 ## Run it locally
 
 No build step and nothing to install beyond Node.
@@ -33,6 +41,7 @@ npm test
 | `js/engine.js` | Web Audio playback and WAV export from the same graph |
 | `js/separate.js`, `js/stems.worker.js` | Vocal and instrument separation with Demucs |
 | `js/library.js` | Songs and mixes stored in this browser |
+| `js/playlist.js` | Reads a playlist and matches added files to it |
 | `js/demo.js` | The built-in tracks, synthesised in code |
 
 Tempo detection assumes a steady beat, which suits house, techno and most pop. For live drummers, use **Nudge beat** to correct the timing.

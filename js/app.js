@@ -3,6 +3,7 @@ import { DEMOS, makeDemo } from './demo.js';
 import { makeKey, shiftKey } from './dsp.js';
 import { STEMS, STYLES, TRANSITIONS, LENGTHS, automation, entries, valueAt, effectiveBpm, makeRecipe, matchScore } from './arrange.js';
 import { Player, dsp, prepare, renderMix, toWav } from './engine.js';
+import { findEntry, loadPlaylist, parsePlaylist, savePlaylist } from './playlist.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -16,7 +17,7 @@ const EXAMPLES = [
   { name: 'Duet', note: 'Two singers trading lines on one beat', a: 'demo-1', b: 'demo-4', style: 'trade' },
 ];
 
-const state = { songs: [], mixes: [], a: null, b: null, recipe: null, buffers: null, busy: false };
+const state = { songs: [], mixes: [], a: null, b: null, recipe: null, buffers: null, busy: false, playlist: loadPlaylist() };
 const player = new Player();
 const loaded = new Map(); // id -> song with stems in memory (only the two on deck)
 let job = 0; // increases whenever the current mix is superseded
@@ -40,12 +41,41 @@ async function init() {
   draw();
 }
 
-async function addFiles(files) {
+/** Playlist entries that still have no file. */
+const missing = () => {
+  const got = new Set(state.songs.map((s) => s.wish));
+  return (state.playlist?.songs || []).filter((e) => !got.has(e.id));
+};
+
+async function openPlaylist(file) {
+  try {
+    state.playlist = parsePlaylist(await file.text());
+    savePlaylist(state.playlist);
+  } catch (e) {
+    console.error(e);
+    return say(`Couldn't open ${file.name} as a playlist.`);
+  }
+  // Songs added before the playlist may already be on it.
+  for (const s of state.songs.filter((x) => !x.demo && !x.pending)) {
+    delete s.wish;
+    const entry = findEntry(s, missing());
+    if (entry) s.wish = entry.id;
+    await lib.put('songs', s);
+  }
+  drawSongs();
+  say(`${state.playlist.name} is in your library.`);
+}
+
+/** Add music files. `entry` is set when a file was chosen for one playlist song. */
+async function addFiles(files, entry = null) {
   navigator.storage?.persist?.();
   const failed = [];
   for (const file of files) {
+    if (/\.json$/i.test(file.name)) { await openPlaylist(file); continue; }
     if (!/^audio\//.test(file.type) && !/\.(mp3|wav|flac|m4a|ogg|aac|opus|aiff?)$/i.test(file.name)) continue;
     const song = { id: crypto.randomUUID(), ...(await lib.readTags(file)), added: Date.now(), pending: true };
+    const wish = entry || findEntry(song, missing());
+    if (wish) Object.assign(song, { wish: wish.id, title: wish.title, artist: wish.artist });
     state.songs.splice(state.songs.filter((s) => !s.demo).length, 0, song);
     drawSongs();
     try {
@@ -282,6 +312,7 @@ function drawSongs() {
     return li;
   }));
 
+  drawPlaylist();
   $('mixes-wrap').hidden = !state.mixes.length;
   $('mixes').replaceChildren(...state.mixes.map((m) => {
     const ok = byId(m.a) && byId(m.b);
@@ -291,6 +322,29 @@ function drawSongs() {
     const del = el('button', { className: 'del', textContent: '×', onclick: async () => { await lib.remove('mixes', m.id); state.mixes = state.mixes.filter((x) => x !== m); drawSongs(); } });
     del.setAttribute('aria-label', `Delete mix ${m.name}`);
     return el('li', {}, open, del);
+  }));
+}
+
+function drawPlaylist() {
+  const list = state.playlist;
+  $('playlist-wrap').hidden = !list;
+  if (!list) return;
+  const todo = missing(), find = $('find').value.trim().toLowerCase();
+  $('playlist-h').textContent = list.name;
+  $('playlist-count').textContent = todo.length
+    ? `${list.songs.length - todo.length} of ${list.songs.length} ready to mix. Add a file for any song below and it moves up to Your songs.`
+    : 'Every song is ready to mix.';
+  $('playlist').replaceChildren(...todo.filter((e) => label(e).toLowerCase().includes(find)).map((e) => {
+    const input = el('input', { type: 'file', accept: 'audio/*,.mp3,.wav,.flac,.m4a,.ogg,.aac', onchange: () => addFiles([...input.files], e) });
+    input.setAttribute('aria-label', `Add file for ${label(e)}`);
+    const li = el('li', {}, el('span', { className: 'want' }, el('b', { textContent: e.title }), el('small', { textContent: e.tip ? `${e.artist}. ${e.tip}` : e.artist })));
+    if (e.url) {
+      const a = el('a', { href: e.url, target: '_blank', rel: 'noopener noreferrer', textContent: e.get || 'Get it', className: e.free ? 'free' : '' });
+      a.setAttribute('aria-label', `${e.get || 'Get it'}: ${label(e)}`);
+      li.append(a);
+    }
+    li.append(el('label', { className: 'pickfile' }, input, el('span', { textContent: 'Add file' })));
+    return li;
   }));
 }
 
@@ -356,6 +410,13 @@ function buildControls() {
   $('save').onclick = save;
   $('export').onclick = exportMix;
   $('files').onchange = (e) => { addFiles([...e.target.files]); e.target.value = ''; };
+
+  $('find').oninput = drawPlaylist;
+  $('forget').onclick = () => {
+    if (!confirm(`Remove ${state.playlist.name} from this page? Songs you added files for stay.`)) return;
+    savePlaylist(state.playlist = null);
+    drawSongs();
+  };
 
   const canvas = $('timeline');
   const seek = (bar) => {

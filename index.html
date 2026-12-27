@@ -62,10 +62,16 @@
   <section class="library" aria-labelledby="lib-h">
     <div class="lib-head">
       <h2 id="lib-h">Your songs</h2>
-      <label class="add"><input type="file" id="files" accept="audio/*,.mp3,.wav,.flac,.m4a,.ogg,.aac" multiple><span>Add songs</span></label>
+      <label class="add"><input type="file" id="files" accept="audio/*,.mp3,.wav,.flac,.m4a,.ogg,.aac,.json" multiple><span>Add songs</span></label>
     </div>
     <p class="note">Drop music files anywhere on this page. They stay on this device.</p>
     <ul id="songs" class="songs"></ul>
+    <div id="playlist-wrap" hidden>
+      <div class="lib-head"><h2 id="playlist-h"></h2><button id="forget" class="quiet">Remove playlist</button></div>
+      <p class="note" id="playlist-count"></p>
+      <input type="search" id="find" class="find" placeholder="Find a song" aria-label="Find a song in the playlist">
+      <ul id="playlist" class="songs playlist"></ul>
+    </div>
     <div id="mixes-wrap" hidden><h2>Saved mixes</h2><ul id="mixes" class="songs"></ul></div>
   </section>
 </main>
